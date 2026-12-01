@@ -29,7 +29,8 @@ def test_market_heatmap_and_kline():
     assert kl.status_code == 200
     body = kl.json()
     assert body["security"]["short_code"] == "AAPL"
-    assert len(body["bars"]) == 180
+    assert len(body["bars"]) >= 100
+    assert "腾讯" in body["data_source"] or "东方财富" in body["data_source"]
     assert body["bars"][-1]["ma20"] is not None
     assert body["bars"][-1]["rsi14"] is not None
 
@@ -52,15 +53,22 @@ def test_alpha_lab_and_custom_factor():
 
 
 def test_backtest_and_nl_strategy():
+    sync = client.post("/api/data/sync")
+    assert sync.status_code == 200
+    assert sync.json()["synced_symbols"] >= 20
+    assert sync.json()["total_bars_loaded"] >= 4000
+
     bt = client.post("/api/backtest/run", json={"strategy_id": "vqm_multi"})
     assert bt.status_code == 200
-    assert bt.json()["summary"]["total_return"] == 43.30
-    assert len(bt.json()["monthly_heatmap"]) == 4
+    body = bt.json()
+    assert "真实前复权历史日线" in body["data_source"]
+    assert len(body["dates"]) >= 80
+    assert len(body["monthly_heatmap"]) >= 1
 
-    nl = client.post("/api/backtest/nl", json={"prompt": "精选高ROE低估值动量强的美股和A股20只，月度调仓，止损8%"})
+    nl = client.post("/api/backtest/nl", json={"prompt": "精选高ROE低估值动量强的美股和A股10只，月度调仓，止损8%"})
     assert nl.status_code == 200
-    assert nl.json()["parsed"]["top_n"] == 20
-    assert nl.json()["backtest"]["summary"]["annual_return"] > 0
+    assert nl.json()["parsed"]["top_n"] == 10
+    assert len(nl.json()["backtest"]["strategy_curve"]) >= 80
 
 
 def test_smart_advisor_and_risk():

@@ -6,9 +6,11 @@ __pycache__/
 .pytest_cache/
 backend/data/*.db
 
-# Node / Frontend
+# Node / Frontend / Desktop
 frontend/node_modules/
 frontend/dist/
+desktop/node_modules/
+desktop/release/
 *.log
 
 # OS / IDE

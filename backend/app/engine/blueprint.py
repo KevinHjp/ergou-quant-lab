@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from ..config import DEFAULT_UNIVERSE_STATS, HKD_CNY_RATE, USD_CNY_RATE
+from ..data_provider import data_manager
 from .portfolio_risk import get_portfolio_snapshot
 
 
@@ -135,10 +136,12 @@ PRODUCT_PANORAMA: dict[str, Any] = {
 
 
 def get_data_foundation_status() -> dict[str, Any]:
-    """Module 07 & 08: Dual-Market Financial Foundation, FX, Calendar, Scheduler & Unified Ledger."""
+    """Module 07 & 08: Dual-Market Financial Foundation, Real Cache Stats, Providers, FX, Calendar & Scheduler."""
     snap = get_portfolio_snapshot()
+    cache_stats = data_manager.get_cache_stats()
     return {
         "panorama": PRODUCT_PANORAMA,
+        "real_data_status": cache_stats,
         "fx_rates": [
             {"pair": "USD/CNY", "rate": USD_CNY_RATE, "change_pct": 0.12, "source": "CFETS 中间价"},
             {"pair": "HKD/CNY", "rate": HKD_CNY_RATE, "change_pct": 0.08, "source": "CFETS 中间价"},

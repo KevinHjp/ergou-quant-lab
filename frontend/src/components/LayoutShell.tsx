@@ -11,14 +11,29 @@ import {
   FlaskConical,
   HelpCircle,
   LayoutDashboard,
+  Minus,
+  RefreshCw,
   Search,
   Settings,
   ShieldAlert,
   Sparkles,
+  Square,
   User,
   X,
 } from 'lucide-react';
 import { api } from '../api/client';
+
+declare global {
+  interface Window {
+    ergouDesktop?: {
+      isDesktop: boolean;
+      platform: string;
+      minimize: () => void;
+      toggleMaximize: () => void;
+      close: () => void;
+    };
+  }
+}
 
 export type NavTab =
   | 'workbench'
@@ -62,6 +77,25 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   });
   const [cpuPct, setCpuPct] = useState(12);
   const [memGb, setMemGb] = useState(1.37);
+  const [cacheStats, setCacheStats] = useState<any>(null);
+  const [syncing, setSyncing] = useState(false);
+  const desktop = typeof window !== 'undefined' ? window.ergouDesktop : undefined;
+
+  useEffect(() => {
+    api.dataProviders().then(setCacheStats).catch(() => {});
+  }, []);
+
+  const handleQuickSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      await api.syncRealData(true);
+      const st = await api.dataProviders();
+      setCacheStats(st);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -96,10 +130,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
 
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#080d17] text-slate-100">
-      {/* Top Institutional Navigation Bar */}
-      <header className="h-12 shrink-0 bg-[#0b1220] border-b border-[#1c2940] px-3 flex items-center justify-between gap-2 select-none z-30">
+      {/* Top Institutional Navigation Bar (Frameless Electron Draggable Titlebar) */}
+      <header className="h-12 shrink-0 bg-[#0b1220] border-b border-[#1c2940] px-3 flex items-center justify-between gap-2 select-none z-30 electron-drag">
         {/* Left Brand */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 electron-no-drag">
           <button
             onClick={() => onSelectTab('workbench')}
             className="flex items-center gap-2 text-left hover:opacity-95 transition shrink-0"
@@ -146,8 +180,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           </nav>
         </div>
 
-        {/* Right Controls: Dual Mode Switch + Global Search + Icons */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right Controls: Dual Mode Switch + Global Search + Icons + Desktop Window Controls */}
+        <div className="flex items-center gap-2 shrink-0 electron-no-drag">
           {/* Dual Mode Pill Switch (Slide 7 highlight) */}
           <div className="hidden lg:flex items-center bg-[#0f182a] border border-[#1e2d47] rounded-md p-0.5 text-[11px]">
             <button
@@ -206,6 +240,32 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           <div className="w-7 h-7 rounded-full bg-[#1c2e4f] border border-blue-500/40 flex items-center justify-center text-[11px] font-semibold text-blue-200">
             <User className="w-3.5 h-3.5" />
           </div>
+
+          {desktop?.isDesktop && (
+            <div className="flex items-center ml-1 pl-2 border-l border-[#1f2e48] gap-0.5">
+              <button
+                onClick={() => desktop.minimize()}
+                title="最小化"
+                className="w-7 h-7 rounded flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1a2740] cursor-pointer"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => desktop.toggleMaximize()}
+                title="最大化 / 还原"
+                className="w-7 h-7 rounded flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#1a2740] cursor-pointer"
+              >
+                <Square className="w-3 h-3" />
+              </button>
+              <button
+                onClick={() => desktop.close()}
+                title="关闭窗口"
+                className="w-7 h-7 rounded flex items-center justify-center text-slate-400 hover:text-white hover:bg-rose-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -217,18 +277,24 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         <div className="flex items-center gap-4 overflow-x-auto whitespace-nowrap">
           <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            系统正常运行
+            {desktop?.isDesktop ? '桌面客户端运行中' : '系统正常运行'}
           </span>
           <span className="text-slate-600">|</span>
-          <span>数据: 已更新 (16:00)</span>
+          <button
+            onClick={handleQuickSync}
+            disabled={syncing}
+            className="flex items-center gap-1 text-blue-300 hover:text-white transition cursor-pointer disabled:opacity-50"
+            title="从腾讯财经/东方财富实时同步最新行情与前复权日线至本地 SQLite"
+          >
+            <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin' : ''}`} />
+            <span>{syncing ? '正在同步真实行情...' : `真实行情: ${cacheStats?.cached_symbols || 0} 标的 · ${(cacheStats?.cached_bars || 0).toLocaleString()} 条日线`}</span>
+          </button>
           <span className="text-slate-600">|</span>
           <span>
-            交易: <strong className="text-blue-300 font-medium">模拟模式</strong>
+            交易: <strong className="text-blue-300 font-medium">本地模拟账本</strong>
           </span>
           <span className="text-slate-600">|</span>
-          <span className="tabular-nums">研究池: A股 5,549 · 美股 4,623</span>
-          <span className="text-slate-600">|</span>
-          <span className="tabular-nums">登记因子: 148 · 策略: 36 · 组合: 2</span>
+          <span className="tabular-nums">区间: {cacheStats?.date_from || '-'} ~ {cacheStats?.date_to || '-'}</span>
         </div>
 
         <div className="hidden md:flex items-center gap-4 tabular-nums">

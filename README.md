@@ -1,73 +1,88 @@
-# ERGOU QUANT · 二狗量化实验室 V1.0 (复刻开源版)
+# ERGOU QUANT · 二狗量化实验室 V1.0 (桌面客户端 · 真实行情版)
 
-> 智能投资 + 专业研究双模式 · 美股与 A 股全市场研究 · Alpha 因子实验室 · 策略与经济回测 · 机构级组合风险归因 · 自动化模拟交易指挥中心
+> **Electron 原生桌面客户端 + 本地 Python 量化引擎** · 智能投资 + 专业研究双模式 · 美股/A股/港股真实行情与前复权历史日线 · 真实历史回测与 Alpha 因子实验室 · 机构级风控归因 · 自动化模拟交易指挥中心
 
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20NumPy-009688)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript%20%2B%20ECharts-3b82f6)](https://react.dev/)
-[![Modules](https://img.shields.io/badge/Architecture-8%20Modules%20%C2%B7%2075%20Features-10b981)](#八大专业模块与-75-项核心功能)
+[![Desktop](https://img.shields.io/badge/Desktop-Electron%20Frameless%20App-2563eb)](https://www.electronjs.org/)
+[![Backend](https://img.shields.io/badge/Engine-FastAPI%20%2B%20NumPy%20%2B%20SQLite-009688)](https://fastapi.tiangolo.com/)
+[![Data](https://img.shields.io/badge/Data-Real%20Market%20Failover%20Provider-10b981)](#真实多数据源与故障切换架构)
 
 ---
 
-## 核心定位与架构
+## 核心特性
 
-本项目完整复刻 **ERGOU QUANT（二狗量化实验室 V1.0）** 的暗色机构级量化工作台界面与统一金融计算引擎，围绕 **J1–J7 持续投资闭环**（发现机会 → 深入研究 → 形成策略 → 验证价值 → 投资决策 → 自动执行 → 学习进化），提供面向普通投资者的 **智能投资模式** 与面向专业量化研究者的 **专业投资模式**。
+### 1. 原生桌面客户端体验（Electron + 本地托管 Python 引擎）
+- **无边框暗色机构级窗口**：顶部可拖拽标题栏 + 原生 `— □ ×` 窗口控制按钮（对齐原版桌面终端视觉）。
+- **零手动配置引擎托管**：打开桌面客户端时自动拉起本地 Python FastAPI 统一金融引擎，退出时自动回收进程。
+- **系统托盘后台运行**：支持最小化至 Windows 系统托盘持续监控策略与风控限额，支持 `electron-builder` 一键打包 `.exe` 安装包。
 
-### 六大核心竞争力
-1. **可信金融数据与研究体系**：中美港三市场统一证券身份、财务与估值数据、多周期技术指标计算。
-2. **长短线 Alpha 实验室**：内置 148 登记因子体系、截面 IC / Rank IC / IC_IR、多周期因子衰减、五分组多空净值、样本外验证与自定义因子表达式沙盒。
-3. **专业策略与真实经济回测**：支持 VQM 多因子、单因子增强与 **自然语言策略解析**，计入双边佣金/滑点/印花税，输出 95% 置信区间净值、12 月份收益热力图、滚动夏普与水下回撤曲线。
-4. **机构级组合与风险决策**：7×7 风格因子相关性矩阵、标准化因子暴露 Z-Score、Brinson 收益归因、VaR/CVaR、风险预算监控、Markowitz/风险平价优化与 5 大历史情景压力测试。
-5. **美股与 A 股共享研究基建**：一套统一金融引擎同时贯通 CNY / USD 双币账户、汇率换算与多市场交易日历。
-6. **自动化交易与持续执行**：实时策略运行卡片与启停开关、模拟盘限价/市价/条件单撮合结算、调仓计划审批、风控限额监控、一键 **紧急停单** 与系统健康度遥测。
+### 2. 真实多数据源与故障切换架构（参考 `ZhuLinsen/daily_stock_analysis`）
+位于 `backend/app/data_provider/`，采用 **优先级多源 Failover + 本地 SQLite 日线缓存库**：
+- **主数据源（零配置免费）**：腾讯财经实时行情与前复权历史日线（支持 **A 股 / 美股 NASDAQ & NYSE / 港股 / 中美 6 大指数**，秒级批量拉取实时价格、涨跌幅、PE/PB/市值、买卖一档盘口与 320+ 交易日前复权日线）。
+- **灾备数据源（自动切换）**：东方财富 Push2 前复权历史日线接口。
+- **本地 SQLite 持久化**：自动缓存全部真实日线至 `daily_bars` 表，界面底部与数据中心支持 **一键同步最新真实行情**。
+- **专业/正式机构数据源预留适配器**：支持检测并接入 **同花顺 iFinD (`iFinDPy`)**、**券商迅投 miniQMT (`xtquant`)**、**Tushare Pro (`TUSHARE_TOKEN`)**、**EODHD (`EODHD_API_KEY`)** 以及 **AKShare / yfinance**。
+
+### 3. 真实定量计算引擎（告别假曲线）
+- **真实专业 K 线**：全部使用真实前复权日线（并支持真实重采样为周线/月线），实时计算 MA20/60/120、BOLL(20,2)、MACD(12,26,9)、RSI(14) 与真实历史波动率。
+- **真实历史日线经济回测**：基于真实日线价格矩阵逐日 Walk-Forward 调仓（严格防未来函数），计入双边佣金、滑点与成本，生成真实净值曲线、95% 置信区间、水下回撤、滚动夏普、年度表与 12 月份真实收益热力图；支持 **自然语言策略解析回测**。
+- **真实 Alpha 因子实验室**：在真实历史日线面板上直接计算截面 **Spearman Rank IC、IC_IR、t 值、1D/5D/10D/20D/60D 多周期衰减曲线、五分组 (Q1–Q5) 真实多空净值**，以及安全的自定义因子表达式沙盒。
+- **真实协方差风控与组合优化**：基于持仓真实历史收益率协方差矩阵计算真实 **VaR(95%)、CVaR(95%)、Beta、跟踪误差、信息比率、欧拉方差风险贡献** 与 Markowitz / 风险平价优化。
 
 ---
 
 ## 八大专业模块与 75 项核心功能
 
-| 模块 | 模块名称 | 核心功能覆盖 |
+| 模块 | 模块名称 | 核心能力 |
 | :--- | :--- | :--- |
-| **01** | **全市场投资研究** | 市场总览、行业热力图、行业轮动、股票筛选、个股研究、专业 K 线（MA/BOLL/VOL/MACD/RSI）、企业财报、估值分析、历史动态名单 |
-| **02** | **Alpha 研究实验室** | 长线因子、短线因子、自定义因子公式沙盒、因子组合、IC 分析、因子衰减、相关性、五分组收益、跨期实验、样本外验证 |
-| **03** | **策略与经济回测** | 自主策略、自然语言策略、多因子策略、多策略组合、历史回测、交易成本、含息基准、策略比较（支持 CSV 导出）、收益风险分析 |
-| **04** | **智能投资决策** | 投资目标、全市场推荐、证券选择理由（正证与反证）、资金配置、持有期限、投资计划、五维投资体检、AI 投资助手、策略健康度、调仓建议 |
-| **05** | **组合与风险管理** | 组合优化（风险平价/最大夏普/最小方差）、仓位管理、风险预算、集中度控制、压力测试、行业风险、风险贡献、收益归因、退出规则 |
-| **06** | **自动化投资与交易** | 市场监控、自动信号、审批授权、自动模拟、委托管理、成交管理、资金结算、异常恢复、紧急停单、策略迭代 |
-| **07** | **双市场共享金融底座** | 金融数据、证券身份、财务时点、公司行动、交易日历、双币账户、汇率管理、统一账本、数据权限 |
-| **08** | **专业产品与运营体系** | 资产驾驶舱、投资日报（一键生成/导出 Markdown）、绩效报告、研究档案、后台运行、预约调度、首次使用引导、设置帮助、安装升级 |
+| **01** | **全市场投资研究** | 市场总览、行业热力图、行业轮动、多维股票筛选、个股研究、四联同步专业 K 线、财务估值与动态研究池 |
+| **02** | **Alpha 研究实验室** | 长短线因子库、自定义公式沙盒、真实 IC/IR、多周期衰减、相关性、五分组多空收益与样本外验证 |
+| **03** | **策略与经济回测** | 多因子 VQM、单因子增强、自然语言策略解析、真实历史日线回测、交易成本、含息基准与策略 CSV 导出 |
+| **04** | **智能投资决策** | 本金/风险/期限配置、全市场推荐、**选择理由（正证）与风险提示（反证）**、五维投资体检、AI 投资助手与调仓建议 |
+| **05** | **组合与风险管理** | 风险平价/最大夏普优化、仓位与风险预算、集中度控制、5 大历史情景压力测试、方差风险贡献、归因与合规监控 |
+| **06** | **自动化投资与交易** | 实时策略运行卡片与启停、模拟盘限价/市价撮合、调仓计划审批、双币资金结算、风控限额监控与一键紧急停单 |
+| **07** | **双市场共享金融底座** | 多源真实行情采集、SQLite 日线库、中美港交易日历、CNY/USD 双币统一账本与汇率管理 |
+| **08** | **专业产品与运营体系** | 资产驾驶舱、一键生成导出 Markdown 投资日报、研究笔记档案、系统托盘后台运行与 V1 全景审计蓝图 |
 
 ---
 
-## 快速启动
+## 快速启动桌面客户端
 
-### 方式一：Windows 一键启动（推荐）
+### 方式一：一键启动 Electron 桌面 App（Windows 推荐）
 ```powershell
-.\start.ps1
+.\launch-desktop.ps1
 ```
-启动后访问：`http://127.0.0.1:8000`（生产整合模式）或开发模式 `http://localhost:5173`。
-
-### 方式二：分步启动前后端
-
-#### 1. 启动后端（FastAPI + SQLite + NumPy）
-```bash
+首次运行如未安装依赖，请先执行一次：
+```powershell
+# 1. 安装后端 Python 依赖
 cd backend
-python -m venv .venv
-# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+python -m venv --system-site-packages .venv
+.\.venv\Scripts\pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
+
+# 2. 构建前端界面
+cd ..\frontend
+npm install --registry=https://registry.npmmirror.com
+npm run build
+
+# 3. 安装 Electron 桌面运行时（国内镜像加速）
+cd ..\desktop
+$env:ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
+npm install --registry=https://registry.npmmirror.com
+npm start
 ```
 
-#### 2. 启动前端（React 19 + TypeScript + Vite + ECharts）
-```bash
-cd frontend
-npm install
-npm run dev
+### 方式二：打包 Windows `.exe` 安装程序
+```powershell
+cd desktop
+$env:ELECTRON_MIRROR="https://npmmirror.com/mirrors/electron/"
+$env:ELECTRON_BUILDER_BINARIES_MIRROR="https://npmmirror.com/mirrors/electron-builder-binaries/"
+npm run dist
 ```
-打开浏览器访问 `http://localhost:5173`，支持 `⌘K` / `Ctrl+K` 全局证券与因子快捷搜索。
+打包产物生成在 `desktop/release/` 目录。
 
-### 运行后端测试
-```bash
+### 运行全套真实数据后端测试
+```powershell
 cd backend
-pytest -v
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
 ---
@@ -75,40 +90,28 @@ pytest -v
 ## 目录结构
 
 ```text
+├── desktop/                         # Electron 原生桌面客户端
+│   ├── main.js                      # 无边框窗口、系统托盘与 Python 引擎自动托管
+│   ├── preload.js                   # 安全上下文桥接（窗口控制 IPC）
+│   └── package.json                 # Electron 与 Windows NSIS .exe 打包配置
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                  # FastAPI 主入口与全部 REST API
-│   │   ├── database.py              # SQLite 双币账本、持仓、委托、工作区持久化
-│   │   ├── config.py                # 平台常量、汇率与研究池统计配置
-│   │   └── engine/
-│   │       ├── market_data.py       # 双市场行情、多周期 K 线指标、热力图与筛选器
-│   │       ├── alpha_engine.py      # 148 因子目录、IC 衰减、五分组与自定义公式引擎
-│   │       ├── backtest_engine.py   # 多策略经济回测与自然语言策略解析器
-│   │       ├── portfolio_risk.py    # 风险归因、7x7 相关性矩阵、压力测试与组合优化
-│   │       ├── smart_advisor.py     # 智能投资方案（正反证）、五维体检与 AI 助手
-│   │       ├── execution_engine.py  # 自动化模拟交易撮合、策略总控与风控限额
-│   │       └── blueprint.py         # V1 全景审计蓝图与每日投资日报生成器
-│   ├── tests/test_api.py            # 全模块自动化测试套件
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── components/              # LayoutShell 暗色工作台壳层、EChartBox 自适应图表
-│   │   ├── api/client.ts            # 强类型前后端 API 客户端
-│   │   └── views/
-│   │       ├── WorkbenchView.tsx        # 投资工作台
-│   │       ├── MarketHeatmapView.tsx    # 全市场行业热力图与筛选器
-│   │       ├── StockResearchView.tsx    # 个股多周期专业 K 线与快捷模拟下单
-│   │       ├── ResearchBacktestView.tsx # 多策略回测、Alpha 因子实验室与自然语言策略
-│   │       ├── PortfolioRiskView.tsx    # 组合风险归因、相关性矩阵与压力测试
-│   │       ├── TradingCenterView.tsx    # 自动交易指挥中心与健康监控
-│   │       ├── SmartInvestmentView.tsx  # 智能投资决策中心与 AI 投资助手
-│   │       └── DataFoundationView.tsx   # V1 产品全景蓝图与双币底座
-│   └── package.json
-└── start.ps1                        # Windows 一键启动脚本
+│   │   ├── database.py              # SQLite 双币账本、持仓、委托、工作区与日线库
+│   │   ├── data_provider/           # 多数据源 Failover 采集层
+│   │   │   ├── tencent_fetcher.py   # 腾讯财经实时报价 + 前复权日线 + 分时
+│   │   │   ├── eastmoney_fetcher.py # 东方财富历史日线自动容灾源
+│   │   │   ├── pro_adapters.py      # 同花顺 iFinD / 迅投 QMT / Tushare / EODHD 检测与适配
+│   │   │   └── manager.py           # 优先级路由、并发同步与 SQLite 持久化缓存
+│   │   └── engine/                  # 真实量化计算引擎（K线/回测/Alpha/风控/智能决策/模拟交易）
+│   └── tests/test_api.py            # 全模块真实数据自动化测试套件
+├── frontend/                        # React 19 + TypeScript + Tailwind v4 + ECharts 界面
+├── launch-desktop.ps1               # Windows 一键启动原生桌面 App
+└── start.ps1                        # 纯本地服务模式启动脚本
 ```
 
 ---
 
 ## 免责声明
 
-本项目仅供量化研究学习、系统架构参考与模拟交易演示使用，不构成任何投资建议或实盘收益承诺。
+本项目仅供量化研究学习、软件架构实践与模拟交易演示使用，不构成任何投资建议或收益承诺。

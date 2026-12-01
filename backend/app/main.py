@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .config import APP_NAME, APP_VERSION
+from .data_provider import data_manager
 from .database import get_conn, init_db
 from .engine.alpha_engine import analyze_factor, evaluate_custom_factor, get_factor_overview
 from .engine.backtest_engine import parse_natural_language_strategy, run_backtest
@@ -23,6 +24,7 @@ from .engine.execution_engine import (
     toggle_strategy_status,
 )
 from .engine.market_data import (
+    ALL_SYMBOLS,
     generate_kline_series,
     get_index_intraday,
     get_macro_calendar,
@@ -247,7 +249,10 @@ def api_backtest_nl(req: NLStrategyRequest) -> dict[str, Any]:
     result = run_backtest(
         strategy_id="vqm_multi",
         custom_weights=parsed["weights"],
-        custom_title=f"自然语言策略: {req.prompt[:32]}",
+        custom_title=f"自然语言真实回测: {req.prompt[:32]}",
+        universe_override=parsed["universe"],
+        rebalance_days=parsed["rebalance_days"],
+        top_n=parsed["top_n"],
         commission_bps=parsed["commission_bps"],
         slippage_bps=parsed["slippage_bps"],
     )
@@ -352,6 +357,17 @@ def api_toggle_master(req: MasterToggleRequest) -> dict[str, Any]:
 @app.get("/api/data/foundation")
 def api_data_foundation() -> dict[str, Any]:
     return get_data_foundation_status()
+
+
+@app.get("/api/data/providers")
+def api_data_providers() -> dict[str, Any]:
+    return data_manager.get_cache_stats()
+
+
+@app.post("/api/data/sync")
+def api_sync_real_data(force: bool = Query(default=False)) -> dict[str, Any]:
+    targets = ALL_SYMBOLS + ["000300.SH", "SPX.US", "IXIC.US", "000001.SH", "399001.SZ", "399006.SZ"]
+    return data_manager.sync_universe_bars(targets, days=320, force_refresh=force)
 
 
 @app.get("/api/reports/daily")

@@ -27,6 +27,14 @@ html, body, #root {
   font-variant-numeric: tabular-nums;
 }
 
+.electron-drag {
+  -webkit-app-region: drag;
+}
+
+.electron-no-drag {
+  -webkit-app-region: no-drag;
+}
+
 .eq-card {
   background: linear-gradient(180deg, #111b2e 0%, #0e1626 100%);
   border: 1px solid #1d2b44;

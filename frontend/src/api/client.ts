@@ -78,7 +78,9 @@ export const api = {
   toggleMaster: (payload: { enabled?: boolean; emergency_stop?: boolean }) =>
     request<any>('/api/trading/master', { method: 'POST', body: JSON.stringify(payload) }),
 
-  // Slide 7 & Modules 07/08: Data Foundation & Reports
+  // Slide 7 & Modules 07/08: Data Foundation, Real Sync & Reports
   dataFoundation: () => request<any>('/api/data/foundation'),
+  dataProviders: () => request<any>('/api/data/providers'),
+  syncRealData: (force = false) => request<any>(`/api/data/sync?force=${force ? 'true' : 'false'}`, { method: 'POST' }),
   dailyReport: () => request<any>('/api/reports/daily'),
 };

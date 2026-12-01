@@ -9,6 +9,7 @@ import {
   FileText,
   Globe,
   Layers,
+  RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
 import { api } from '../api/client';
@@ -31,10 +32,30 @@ export const DataFoundationView: React.FC<DataFoundationViewProps> = ({ onNaviga
   const [data, setData] = useState<any>(null);
   const [report, setReport] = useState<any>(null);
   const [showReport, setShowReport] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+
+  const load = () => {
+    api.dataFoundation().then(setData).catch(() => {});
+  };
 
   useEffect(() => {
-    api.dataFoundation().then(setData).catch(() => {});
+    load();
   }, []);
+
+  const handleSyncRealData = async () => {
+    setSyncing(true);
+    setSyncMsg(null);
+    try {
+      const res = await api.syncRealData(true);
+      setSyncMsg(`同步完成：${res.synced_symbols}/${res.total_symbols} 只标的，共加载 ${res.total_bars_loaded.toLocaleString()} 条真实前复权日线（耗时 ${res.elapsed_sec}s）`);
+      load();
+    } catch (e: any) {
+      setSyncMsg(`同步失败：${e.message}`);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const handleGenerateReport = async () => {
     const rep = await api.dailyReport();
@@ -78,13 +99,28 @@ export const DataFoundationView: React.FC<DataFoundationViewProps> = ({ onNaviga
             <h1 className="text-xl font-bold text-white mt-1.5">二狗量化实验室 V1.0 · 统一金融引擎与双市场共享底座</h1>
             <p className="text-xs text-slate-300 mt-1">{p.subtitle}</p>
           </div>
-          <button
-            onClick={handleGenerateReport}
-            className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-500 text-xs text-white font-semibold flex items-center gap-1.5 cursor-pointer shadow-lg shadow-blue-600/25"
-          >
-            <FileText className="w-4 h-4" /> 生成今日投资日报 (Markdown)
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleSyncRealData}
+              disabled={syncing}
+              className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-xs text-white font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? '正在同步真实日线...' : '一键同步中美港真实行情'}
+            </button>
+            <button
+              onClick={handleGenerateReport}
+              className="px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-500 text-xs text-white font-semibold flex items-center gap-1.5 cursor-pointer shadow-lg shadow-blue-600/25"
+            >
+              <FileText className="w-4 h-4" /> 生成今日投资日报 (Markdown)
+            </button>
+          </div>
         </div>
+        {syncMsg && (
+          <div className="mt-3 px-3 py-2 rounded bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-300">
+            {syncMsg}
+          </div>
+        )}
 
         {/* Platform Data Scale KPIs (Matching Slide 7 Bottom Strip) */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-4 tabular-nums">
@@ -103,6 +139,39 @@ export const DataFoundationView: React.FC<DataFoundationViewProps> = ({ onNaviga
           ))}
         </div>
       </div>
+
+      {/* Real Multi-Source Data Provider Matrix (Tencent / Eastmoney / 同花顺 iFinD / QMT / Tushare / EODHD) */}
+      {data.real_data_status && (
+        <div className="eq-card p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-white flex items-center gap-2">
+              <Database className="w-4 h-4 text-emerald-400" /> 真实行情多数据源与 Failover 路由管理（参考 daily_stock_analysis 架构）
+            </div>
+            <div className="text-[11px] text-slate-300 tabular-nums">
+              本地 SQLite 真实日线库：<strong className="text-emerald-400">{data.real_data_status.cached_symbols}</strong> 只标的 ·{' '}
+              <strong className="text-blue-300">{data.real_data_status.cached_bars.toLocaleString()}</strong> 条真实日线 ·{' '}
+              区间 {data.real_data_status.date_from} ~ {data.real_data_status.date_to}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 text-xs">
+            {(data.real_data_status.providers || []).map((prov: any) => {
+              const active = prov.status.includes('已激活') || prov.status.includes('已就绪') || prov.status.includes('已配置') || prov.status.includes('已检测');
+              return (
+                <div key={prov.id} className="bg-[#0b1220] border border-[#1d2c46] rounded-lg p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-white truncate">{prov.name}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded shrink-0 ${active ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-700/40 text-slate-400'}`}>
+                      {prov.status}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-blue-300">{prov.markets}</div>
+                  <div className="text-[10.5px] text-slate-400 leading-relaxed">{prov.note}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* J1 - J7 Continuous Investment Closed Loop */}
       <div className="eq-card p-4 space-y-3">
