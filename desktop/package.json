@@ -16,6 +16,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "icon.ico",
+      "icon.png",
       "package.json"
     ],
     "extraResources": [
@@ -24,25 +26,30 @@
         "to": "frontend/dist"
       },
       {
-        "from": "../backend/app",
-        "to": "backend/app"
+        "from": "../backend/dist/ergou-backend",
+        "to": "backend"
       },
       {
-        "from": "../backend/requirements.txt",
-        "to": "backend/requirements.txt"
+        "from": "../backend/data/ergou_quant.db",
+        "to": "seed/ergou_quant.db"
       }
     ],
     "win": {
+      "icon": "icon.ico",
       "target": [
         {
           "target": "nsis",
           "arch": ["x64"]
         }
-      ]
+      ],
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "二狗量化实验室 V1.0"
     }
   },
   "devDependencies": {

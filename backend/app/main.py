@@ -375,7 +375,10 @@ def api_daily_report() -> dict[str, Any]:
     return generate_daily_report()
 
 
-# Optional static frontend mount when built (`frontend/dist`)
-_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+# Optional static frontend mount when built (`frontend/dist` or ERGOU_FRONTEND_DIST in packaged desktop app)
+import os as _os
+
+_env_dist = _os.getenv("ERGOU_FRONTEND_DIST", "").strip()
+_FRONTEND_DIST = Path(_env_dist) if _env_dist else (Path(__file__).resolve().parent.parent.parent / "frontend" / "dist")
 if _FRONTEND_DIST.exists():
     app.mount("/", StaticFiles(directory=str(_FRONTEND_DIST), html=True), name="frontend")

@@ -1,9 +1,11 @@
 """Core configuration for ERGOU QUANT V1.0 Backend."""
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
+_env_data_dir = os.getenv("ERGOU_DATA_DIR", "").strip()
+DATA_DIR = Path(_env_data_dir) if _env_data_dir else (BASE_DIR / "data")
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "ergou_quant.db"
 

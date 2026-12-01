@@ -1,11 +1,11 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, dialog } = require('electron');
 const { spawn } = require('child_process');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
 
 const BACKEND_HOST = '127.0.0.1';
-const BACKEND_PORT = 8000;
+const BACKEND_PORT = app.isPackaged ? 18088 : 8000;
 const APP_URL = `http://${BACKEND_HOST}:${BACKEND_PORT}`;
 
 let mainWindow = null;
@@ -27,7 +27,7 @@ function checkBackendAlive() {
   });
 }
 
-function findPythonExecutable() {
+function findDevPythonExecutable() {
   const rootDir = path.resolve(__dirname, '..');
   const venvWin = path.join(rootDir, 'backend', '.venv', 'Scripts', 'python.exe');
   const venvPosix = path.join(rootDir, 'backend', '.venv', 'bin', 'python');
@@ -36,26 +36,61 @@ function findPythonExecutable() {
   return process.platform === 'win32' ? 'python' : 'python3';
 }
 
+function preparePackagedDataDir() {
+  const dataDir = path.join(app.getPath('userData'), 'data');
+  fs.mkdirSync(dataDir, { recursive: true });
+  const targetDb = path.join(dataDir, 'ergou_quant.db');
+  const seedDb = path.join(process.resourcesPath, 'seed', 'ergou_quant.db');
+  if (!fs.existsSync(targetDb) && fs.existsSync(seedDb)) {
+    try {
+      fs.copyFileSync(seedDb, targetDb);
+    } catch {
+      // Backend will auto-initialize a fresh DB if copy fails
+    }
+  }
+  return dataDir;
+}
+
 async function ensureBackendRunning() {
   if (await checkBackendAlive()) {
     return true;
   }
-  const rootDir = app.isPackaged ? process.resourcesPath : path.resolve(__dirname, '..');
-  const backendDir = path.join(rootDir, 'backend');
-  const pythonBin = findPythonExecutable();
 
-  backendProc = spawn(
-    pythonBin,
-    ['-m', 'uvicorn', 'app.main:app', '--host', BACKEND_HOST, '--port', String(BACKEND_PORT)],
-    {
-      cwd: backendDir,
+  if (app.isPackaged) {
+    const backendExe = path.join(process.resourcesPath, 'backend', 'ergou-backend.exe');
+    const frontendDist = path.join(process.resourcesPath, 'frontend', 'dist');
+    const dataDir = preparePackagedDataDir();
+
+    backendProc = spawn(backendExe, [], {
+      cwd: path.join(process.resourcesPath, 'backend'),
       windowsHide: true,
       stdio: 'ignore',
-    }
-  );
+      env: {
+        ...process.env,
+        ERGOU_HOST: BACKEND_HOST,
+        ERGOU_PORT: String(BACKEND_PORT),
+        ERGOU_FRONTEND_DIST: frontendDist,
+        ERGOU_DATA_DIR: dataDir,
+      },
+    });
+  } else {
+    const rootDir = path.resolve(__dirname, '..');
+    const backendDir = path.join(rootDir, 'backend');
+    const pythonBin = findDevPythonExecutable();
 
-  for (let i = 0; i < 40; i++) {
-    await new Promise((r) => setTimeout(r, 400));
+    backendProc = spawn(
+      pythonBin,
+      ['-m', 'uvicorn', 'app.main:app', '--host', BACKEND_HOST, '--port', String(BACKEND_PORT)],
+      {
+        cwd: backendDir,
+        windowsHide: true,
+        stdio: 'ignore',
+      }
+    );
+  }
+
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 350));
     if (await checkBackendAlive()) {
       return true;
     }
@@ -63,18 +98,18 @@ async function ensureBackendRunning() {
   return false;
 }
 
+function getAppIcon() {
+  const icoPath = path.join(__dirname, 'icon.png');
+  if (fs.existsSync(icoPath)) {
+    return nativeImage.createFromPath(icoPath);
+  }
+  return undefined;
+}
+
 function createTray() {
-  const svgIcon = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-      <rect width="32" height="32" rx="7" fill="#2563eb"/>
-      <rect x="7" y="17" width="4" height="8" rx="1" fill="#ffffff"/>
-      <rect x="14" y="11" width="4" height="14" rx="1" fill="#34d399"/>
-      <rect x="21" y="7" width="4" height="18" rx="1" fill="#ffffff"/>
-    </svg>`;
-  const img = nativeImage.createFromDataURL(
-    `data:image/svg+xml;base64,${Buffer.from(svgIcon).toString('base64')}`
-  );
-  tray = new Tray(img);
+  const icon = getAppIcon();
+  if (!icon) return;
+  tray = new Tray(icon.resize({ width: 16, height: 16 }));
   tray.setToolTip('ERGOU QUANT · 二狗量化实验室 V1.0');
   const menu = Menu.buildFromTemplate([
     {
@@ -111,6 +146,7 @@ async function createWindow() {
     minWidth: 1180,
     minHeight: 720,
     frame: false,
+    icon: path.join(__dirname, 'icon.ico'),
     backgroundColor: '#080d17',
     title: 'ERGOU QUANT · 二狗量化实验室 V1.0',
     show: false,
@@ -121,7 +157,6 @@ async function createWindow() {
     },
   });
 
-  // Load dark splash screen while backend initializes
   mainWindow.loadURL(
     'data:text/html;charset=utf-8,' +
       encodeURIComponent(`
@@ -138,6 +173,8 @@ async function createWindow() {
   const ok = await ensureBackendRunning();
   if (ok && mainWindow && !mainWindow.isDestroyed()) {
     await mainWindow.loadURL(APP_URL);
+  } else {
+    dialog.showErrorBox('启动失败', '本地量化后端引擎未能在超时时间内就绪，请检查端口占用后重试。');
   }
 
   mainWindow.on('close', (e) => {
@@ -159,16 +196,33 @@ ipcMain.on('window:close', () => {
   app.quit();
 });
 
-app.whenReady().then(async () => {
-  Menu.setApplicationMenu(null);
-  createTray();
-  await createWindow();
-});
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+
+  app.whenReady().then(async () => {
+    Menu.setApplicationMenu(null);
+    createTray();
+    await createWindow();
+  });
+}
 
 app.on('before-quit', () => {
   isQuitting = true;
   if (backendProc && !backendProc.killed) {
-    backendProc.kill();
+    try {
+      backendProc.kill();
+    } catch {
+      // ignore
+    }
   }
 });
 

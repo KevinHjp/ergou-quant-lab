@@ -1,5 +1,8 @@
 # Python
 backend/.venv/
+backend/build/
+backend/dist/
+backend/*.spec
 __pycache__/
 *.py[cod]
 *.egg-info/
